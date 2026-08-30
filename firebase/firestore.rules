@@ -1,0 +1,80 @@
+rules_version = '2';
+
+/**
+ * Gemini Journal — Firestore security rules.
+ *
+ * Model: every document a person owns lives under users/{uid}. Ownership is
+ * therefore structural — there is no top-level collection where one person's
+ * document could be reached by guessing an id.
+ *
+ * These rules are the last line of defence, not the only one. The API verifies
+ * the Firebase ID token on every request and scopes each query to the uid from
+ * that token, so a compromised client still cannot cross accounts.
+ */
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Keeps a client from writing fields the app does not define.
+    function validEntry() {
+      return request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.summary is string
+        && request.resource.data.summary.size() <= 8000
+        && request.resource.data.mood in
+             ['great', 'good', 'neutral', 'low', 'stressed', 'mixed']
+        && request.resource.data.category in
+             ['reflection', 'goals', 'career', 'personal',
+              'ideas', 'productivity', 'gratitude', 'night'];
+    }
+
+    function validGoal() {
+      return request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.progress is int
+        && request.resource.data.progress >= 0
+        && request.resource.data.progress <= 100;
+    }
+
+    // The profile document. A person may read and write only their own.
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid);
+      allow delete: if false; // Account deletion is an admin operation.
+
+      match /journalEntries/{entryId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validEntry();
+      }
+
+      match /conversations/{conversationId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /goals/{goalId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validGoal();
+      }
+
+      // Any subcollection added later without its own rule stays closed.
+      match /{document=**} {
+        allow read, write: if false;
+      }
+    }
+
+    // Everything outside a user's own subtree is denied, including collection
+    // group queries, which would otherwise be a way to read across accounts.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

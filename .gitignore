@@ -1,0 +1,25 @@
+node_modules/
+dist/
+build/
+coverage/
+*.local
+
+# Secrets — never commit any of these
+.env
+.env.*
+!.env.example
+*serviceAccount*.json
+*service-account*.json
+*.pem
+*.key
+gha-creds-*.json
+
+# Tooling
+.DS_Store
+.vscode/
+.idea/
+*.log
+npm-debug.log*
+.firebase/
+.firebaserc
+frontend/.env

@@ -1,0 +1,32 @@
+{
+  "name": "gemini-journal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Your private space to think, reflect and grow with Gemini.",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "concurrently -n backend,frontend -c magenta,cyan \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev:backend": "npm --workspace backend run dev",
+    "dev:frontend": "npm --workspace frontend run dev",
+    "build": "npm --workspace frontend run build && npm --workspace backend run build",
+    "typecheck": "npm --workspace frontend run typecheck && npm --workspace backend run typecheck",
+    "lint": "npm --workspace frontend run lint",
+    "test": "npm --workspace backend run test",
+    "verify": "node tests/verify-project.mjs",
+    "start": "node backend/dist/server.js",
+    "assets": "python3 scripts/generate-assets.py",
+    "sync:env": "node scripts/sync-env.mjs",
+    "predev": "node scripts/sync-env.mjs",
+    "prebuild": "node scripts/sync-env.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  },
+  "license": "MIT"
+}

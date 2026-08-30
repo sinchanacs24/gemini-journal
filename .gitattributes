@@ -1,0 +1,4 @@
+
+# Shell scripts must keep LF endings to run on Linux and in Cloud Build
+*.sh text eol=lf
+*.mjs text eol=lf
